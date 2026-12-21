@@ -1,5 +1,4 @@
 ARG RUST_VERSION=1.100.1
-ARG APP_NAME=tabulae
 
 FROM docker.io/library/rust:${RUST_VERSION}-trixie AS build
 
@@ -16,10 +15,11 @@ COPY ./build.rs ./
 COPY ./frontend ./frontend
 RUN cargo build --locked --release --features frontend
 
-FROM docker.io/library/debian:trixie-slim
-ARG APP_NAME
-COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
-COPY --from=build /app/target/release/${APP_NAME} /usr/local/bin
+ARG APP_NAME=tabulae
+RUN strip --strip-unneeded -o /tabulae target/release/${APP_NAME}
+
+FROM gcr.io/distroless/cc-debian13
+COPY --from=build /tabulae /usr/local/bin/tabulae
 
 WORKDIR /work
-ENTRYPOINT ["tabulae"]
+ENTRYPOINT ["/usr/local/bin/tabulae"]
