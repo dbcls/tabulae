@@ -6,7 +6,7 @@ fn main() {
     {
         println!("cargo::rerun-if-changed=frontend");
         let mut install = Command::new("bun")
-            .arg("install")
+            .args(["install", "--frozen-lockfile"])
             .current_dir("./frontend")
             .spawn()
             .expect("failed to execute bun install");
