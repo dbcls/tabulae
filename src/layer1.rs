@@ -49,10 +49,11 @@ async fn request_with_pagination(
 
     Ok(paths)
 }
+
 async fn process_query<P: AsRef<Path>>(
     conn: &duckdb::Connection,
     query_path: P,
-    args: &Args,
+    layer1_dist_dir: &Path,
     force: bool,
 ) -> anyhow::Result<()> {
     let name = query_path
@@ -92,9 +93,7 @@ async fn process_query<P: AsRef<Path>>(
     };
 
     sparql_result_to_duckdb::sparql_results_to_duckdb(conn, name, &paths)?;
-    let layer1_dist_dir = Path::new(&args.dist_dir).join("layer1");
-    std::fs::create_dir_all(&layer1_dist_dir)?;
-    export::export_relation_to_files(conn, "layer1", name, &layer1_dist_dir)?;
+    export::export_relation_to_files(conn, "layer1", name, layer1_dist_dir)?;
 
     let add_comment_stmt = format!(
         "COMMENT ON TABLE layer1.{} IS {}",
@@ -111,9 +110,9 @@ async fn process_query<P: AsRef<Path>>(
 fn drop_tables_for_not_existing_queries(
     conn: &duckdb::Connection,
     names: &[String],
+    layer1_dist_dir: &Path,
 ) -> anyhow::Result<()> {
     let names_in_db = used_queries::all_query_names(conn)?;
-    let layer1_dist_dir = Path::new("dist").join("layer1");
 
     for name in names_in_db {
         let log_target = format!("layer1/{}", name);
@@ -159,11 +158,13 @@ pub async fn layer1(args: &Args, force: bool) -> anyhow::Result<()> {
     if names.is_empty() {
         return Err(anyhow::anyhow!("No queries found in {}", src_dir.display()));
     }
-    drop_tables_for_not_existing_queries(&conn, &names)?;
+    let layer1_dist_dir = dest_dir.join("layer1");
+    std::fs::create_dir_all(&layer1_dist_dir)?;
+    drop_tables_for_not_existing_queries(&conn, &names, &layer1_dist_dir)?;
 
     for name in names {
         let query_path = src_dir.join(name).with_extension("rq");
-        process_query(&conn, query_path, args, force).await?;
+        process_query(&conn, query_path, &layer1_dist_dir, force).await?;
     }
 
     Ok(())

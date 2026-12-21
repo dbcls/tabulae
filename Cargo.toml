@@ -4,12 +4,12 @@ version = "0.1.0"
 edition = "2024"
 
 [features]
-frontend = []
+frontend = ["dep:tar"]
 
 [dependencies]
 anyhow = "1.0.102"
 clap = { version = "4.5.60", features = ["derive"] }
-duckdb = { git = "https://github.com/duckdb/duckdb-rs", tag = "v1.10500.0", version = "1.10500.0", features = ["bundled"] }
+duckdb = { git = "https://github.com/duckdb/duckdb-rs", tag = "v1.10500.0", version = "1.10500.0", features = ["bundled", "json", "parquet"] }
 env_logger = "0.11.9"
 futures-util = "0.3.32"
 glob = "0.3.3"
@@ -20,6 +20,9 @@ reqwest = { version = "0.13.2", default-features = false, features = ["rustls", 
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.149"
 spargebra = "0.4.5"
-tar = "0.4.44"
+tar = { version = "0.4.44", optional = true }
 tempfile = "3.27.0"
 tokio = { version = "1.50.0", features = ["macros"] }
+
+[dev-dependencies]
+mockito = { version = "1.7.2", default-features = false }
