@@ -29,3 +29,33 @@ pub fn extract_query_metadata(query: &str) -> anyhow::Result<QueryMetadata> {
 
     Ok(QueryMetadata { endpoint, paginate })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_metadata_case_insensitively_and_ignores_other_comments() {
+        let metadata = extract_query_metadata(
+            "# Title: Example\n# ENDPOINT: https://example.org:8443/sparql\n# Paginate: 25\nSELECT * WHERE {}",
+        )
+        .unwrap();
+        assert_eq!(metadata.endpoint, "https://example.org:8443/sparql");
+        assert_eq!(metadata.paginate, Some(25));
+    }
+
+    #[test]
+    fn pagination_is_optional_but_endpoint_is_required() {
+        let metadata = extract_query_metadata("# Endpoint: https://example.org/sparql").unwrap();
+        assert_eq!(metadata.paginate, None);
+        assert!(extract_query_metadata("# Paginate: 25\nSELECT * WHERE {}").is_err());
+    }
+
+    #[test]
+    fn rejects_invalid_page_sizes() {
+        assert!(
+            extract_query_metadata("# Endpoint: https://example.org/sparql\n# Paginate: abc")
+                .is_err()
+        );
+    }
+}

@@ -177,3 +177,54 @@ pub fn sparql_results_to_duckdb<S: AsRef<Path>>(
 
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    use tempfile::NamedTempFile;
+
+    #[test]
+    fn maps_supported_datatypes_and_keeps_other_values_as_text() {
+        for (datatype, expected) in [
+            ("integer", "INT64"),
+            ("double", "DOUBLE"),
+            ("boolean", "BOOLEAN"),
+            ("decimal", "VARCHAR"),
+            ("string", "VARCHAR"),
+        ] {
+            let iri = format!("http://www.w3.org/2001/XMLSchema#{datatype}");
+            assert_eq!(xsd_type_to_duckdb_type(&iri), expected);
+        }
+    }
+
+    #[test]
+    fn infers_types_across_pages_with_missing_and_conflicting_values() -> anyhow::Result<()> {
+        let integer = json!({
+            "type": "literal", "value": "1", "datatype": "http://www.w3.org/2001/XMLSchema#integer"
+        });
+        let double = json!({
+            "type": "literal", "value": "1.5", "datatype": "http://www.w3.org/2001/XMLSchema#double"
+        });
+        let mut pages = Vec::new();
+        for bindings in [
+            json!([{"id": integer, "score": integer, "name": {"type": "literal", "value": "A"}}]),
+            json!([{"score": double}, {"id": integer, "score": integer}]),
+        ] {
+            let page = NamedTempFile::new()?;
+            serde_json::to_writer(
+                &page,
+                &json!({
+                    "head": {"vars": ["id", "score", "name"]},
+                    "results": {"bindings": bindings}
+                }),
+            )?;
+            pages.push(page);
+        }
+
+        let types = find_consistent_types(&pages)?;
+        assert_eq!(types.len(), 1);
+        assert_eq!(types["id"], "http://www.w3.org/2001/XMLSchema#integer");
+        Ok(())
+    }
+}
