@@ -9,7 +9,6 @@ frontend = ["dep:tar"]
 [dependencies]
 anyhow = "1.0.105"
 clap = { version = "4.6.10", features = ["derive"] }
-duckdb = { git = "https://github.com/duckdb/duckdb-rs", tag = "v1.10500.0", version = "1.10500.0", features = ["bundled", "json", "parquet"] }
 env_logger = "0.11.13"
 futures-util = "0.3.34"
 glob = "0.3.4"
@@ -23,6 +22,13 @@ spargebra = "0.4.9"
 tar = { version = "0.4.47", optional = true }
 tempfile = "3.27.0"
 tokio = { version = "1.55.0", features = ["macros"] }
+
+[dependencies.duckdb]
+git = "https://github.com/duckdb/duckdb-rs"
+tag = "v1.20001.0"
+version = "1.20001.0"
+default-features = false
+features = ["bundled", "json", "parquet"]
 
 [dev-dependencies]
 mockito = { version = "1.7.2", default-features = false }
