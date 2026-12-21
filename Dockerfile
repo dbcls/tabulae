@@ -1,28 +1,24 @@
-ARG RUST_VERSION=1.94.0
+ARG RUST_VERSION=1.100.1
 ARG APP_NAME=tabulae
 
-FROM docker.io/library/rust:${RUST_VERSION}-bullseye AS build
+FROM docker.io/library/rust:${RUST_VERSION}-trixie AS build
 
-RUN cargo new --bin app
 WORKDIR /app
 
-COPY ./Cargo.lock ./Cargo.toml .
-RUN cargo build --locked --release
+COPY ./Cargo.lock ./Cargo.toml ./
+# Cache the native dependencies independently of application source changes.
+RUN mkdir src && touch src/main.rs && cargo build --locked --release -p duckdb -p reqwest
 
-RUN curl -fsSL https://bun.sh/install | bash
-ENV BUN_INSTALL="/root/.bun"
-ENV PATH="$BUN_INSTALL/bin:$PATH"
-RUN bun -version
+COPY --from=oven/bun:1.5.0 /usr/local/bin/bun /usr/local/bin/
 
-RUN rm -r ./src
 COPY ./src ./src
 COPY ./build.rs ./
 COPY ./frontend ./frontend
-RUN touch ./src/main.rs
 RUN cargo build --locked --release --features frontend
 
-FROM docker.io/library/debian:bullseye-slim
+FROM docker.io/library/debian:trixie-slim
 ARG APP_NAME
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=build /app/target/release/${APP_NAME} /usr/local/bin
 
 WORKDIR /work
