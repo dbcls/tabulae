@@ -13,7 +13,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: cargo fmt --check
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
       - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo clippy --locked --all-targets --features frontend -- -D warnings
       - run: cargo test --locked
 
   frontend:
